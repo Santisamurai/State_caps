@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>USA State Capitals Quiz</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #f4f7fb;
+      color: #1f2937;
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: min(1100px, 96vw);
+      text-align: center;
+    }
+
+    h1 {
+      margin-bottom: 8px;
+    }
+
+    .subtext {
+      color: #4b5563;
+      margin-top: 0;
+      margin-bottom: 18px;
+    }
+
+    .quiz-box {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      padding: 20px;
+    }
+
+    .prompt {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .feedback {
+      min-height: 32px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .scoreboard {
+      font-size: 1rem;
+      color: #374151;
+      margin-bottom: 15px;
+    }
+
+    svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto 18px auto;
+    }
+
+    .state {
+      fill: #cbd5e1;
+      stroke: #ffffff;
+      stroke-width: 1;
+      cursor: pointer;
+      transition: fill 0.2s ease;
+    }
+
+    .state:hover {
+      fill: #93c5fd;
+    }
+
+    .correct {
+      fill: #34d399 !important;
+    }
+
+    .wrong {
+      fill: #f87171 !important;
+    }
+
+    .missed {
+      fill: #fbbf24 !important;
+    }
+
+    .completed {
+      fill: #86efac !important;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    .secondary {
+      background: #6b7280;
+    }
+
+    .secondary:hover {
+      background: #4b5563;
+    }
+
+    .small-note {
+      margin-top: 14px;
+      color: #6b7280;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>USA State Capitals Quiz</h1>
+    <p class="subtext">Click the state that matches the capital city.</p>
+
+    <div class="quiz-box">
+      <div class="prompt" id="prompt">Loading quiz...</div>
+      <div class="feedback" id="feedback"></div>
+      <div class="scoreboard" id="scoreboard">Score: 0 correct | 0 wrong | 50 remaining</div>
+
+      <svg id="map" viewBox="0 0 975 610" aria-label="Map of the United States"></svg>
+
+      <div class="controls">
+        <button id="nextBtn">Next Capital</button>
+        <button id="resetBtn" class="secondary">Restart Quiz</button>
+      </div>
+
+      <div class="small-note">
+        Sources used by this file:<br />
+        https://cdn.jsdelivr.net/npm/d3@7<br />
+        https://cdn.jsdelivr.net/npm/topojson-client@3<br />
+        https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+
+  <script>
+    const svg = d3.select("#map");
+    const promptEl = document.getElementById("prompt");
+    const feedbackEl = document.getElementById("feedback");
+    const scoreboardEl = document.getElementById("scoreboard");
+    const nextBtn = document.getElementById("nextBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    const width = 975;
+    const height = 610;
+
+    const stateData = {
+      "01": { name: "Alabama", capital: "Montgomery" },
+      "02": { name: "Alaska", capital: "Juneau" },
+      "04": { name: "Arizona", capital: "Phoenix" },
+      "05": { name: "Arkansas", capital: "Little Rock" },
+      "06": { name: "California", capital: "Sacramento" },
+      "08": { name: "Colorado", capital: "Denver" },
+      "09": { name: "Connecticut", capital: "Hartford" },
+      "10": { name: "Delaware", capital: "Dover" },
+      "12": { name: "Florida", capital: "Tallahassee" },
+      "13": { name: "Georgia", capital: "Atlanta" },
+      "15": { name: "Hawaii", capital: "Honolulu" },
+      "16": { name: "Idaho", capital: "Boise" },
+      "17": { name: "Illinois", capital: "Springfield" },
+      "18": { name: "Indiana", capital: "Indianapolis" },
+      "19": { name: "Iowa", capital: "Des Moines" },
+      "20": { name: "Kansas", capital: "Topeka" },
+      "21": { name: "Kentucky", capital: "Frankfort" },
+      "22": { name: "Louisiana", capital: "Baton Rouge" },
+      "23": { name: "Maine", capital: "Augusta" },
+      "24": { name: "Maryland", capital: "Annapolis" },
+      "25": { name: "Massachusetts", capital: "Boston" },
+      "26": { name: "Michigan", capital: "Lansing" },
+      "27": { name: "Minnesota", capital: "Saint Paul" },
+      "28": { name: "Mississippi", capital: "Jackson" },
+      "29": { name: "Missouri", capital: "Jefferson City" },
+      "30": { name: "Montana", capital: "Helena" },
+      "31": { name: "Nebraska", capital: "Lincoln" },
+      "32": { name: "Nevada", capital: "Carson City" },
+      "33": { name: "New Hampshire", capital: "Concord" },
+      "34": { name: "New Jersey", capital: "Trenton" },
+      "35": { name: "New Mexico", capital: "Santa Fe" },
+      "36": { name: "New York", capital: "Albany" },
+      "37": { name: "North Carolina", capital: "Raleigh" },
+      "38": { name: "North Dakota", capital: "Bismarck" },
+      "39": { name: "Ohio", capital: "Columbus" },
+      "40": { name: "Oklahoma", capital: "Oklahoma City" },
+      "41": { name: "Oregon", capital: "Salem" },
+      "42": { name: "Pennsylvania", capital: "Harrisburg" },
+      "44": { name: "Rhode Island", capital: "Providence" },
+      "45": { name: "South Carolina", capital: "Columbia" },
+      "46": { name: "South Dakota", capital: "Pierre" },
+      "47": { name: "Tennessee", capital: "Nashville" },
+      "48": { name: "Texas", capital: "Austin" },
+      "49": { name: "Utah", capital: "Salt Lake City" },
+      "50": { name: "Vermont", capital: "Montpelier" },
+      "51": { name: "Virginia", capital: "Richmond" },
+      "53": { name: "Washington", capital: "Olympia" },
+      "54": { name: "West Virginia", capital: "Charleston" },
+      "55": { name: "Wisconsin", capital: "Madison" },
+      "56": { name: "Wyoming", capital: "Cheyenne" }
+    };
+
+    let allStates = [];
+    let remainingStates = [];
+    let currentTarget = null;
+    let correctCount = 0;
+    let wrongCount = 0;
+    let mapReady = false;
+    let questionAnswered = false;
+
+    function shuffle(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function updateScoreboard() {
+      scoreboardEl.textContent =
+        `Score: ${correctCount} correct | ${wrongCount} wrong | ${remainingStates.length} remaining`;
+    }
+
+    function clearQuestionStyles() {
+      svg.selectAll(".state")
+        .classed("correct", false)
+        .classed("wrong", false)
+        .classed("missed", false);
+    }
+
+    function updateCompletedStyles() {
+      const completedIds = new Set(
+        allStates
+          .filter(state => !remainingStates.some(r => r.id === state.id))
+          .map(state => state.id)
+      );
+
+      svg.selectAll(".state")
+        .classed("completed", d => completedIds.has(String(d.id).padStart(2, "0")));
+    }
+
+    function startNextQuestion() {
+      if (!mapReady) return;
+
+      clearQuestionStyles();
+      feedbackEl.textContent = "";
+
+      if (remainingStates.length === 0) {
+        currentTarget = null;
+        promptEl.textContent = "Quiz complete!";
+        feedbackEl.textContent = `Final score: ${correctCount} correct and ${wrongCount} wrong.`;
+        nextBtn.disabled = true;
+        updateScoreboard();
+        return;
+      }
+
+      currentTarget = remainingStates[0];
+      questionAnswered = false;
+      promptEl.textContent = `Which state has the capital: ${currentTarget.capital}?`;
+      nextBtn.disabled = true;
+      updateScoreboard();
+    }
+
+    function handleStateClick(event, d) {
+      if (!currentTarget || questionAnswered) return;
+
+      const clickedId = String(d.id).padStart(2, "0");
+      const clickedState = stateData[clickedId];
+
+      if (!clickedState) return;
+
+      clearQuestionStyles();
+
+      if (clickedId === currentTarget.id) {
+        correctCount++;
+        feedbackEl.textContent = `Correct! ${currentTarget.capital} is the capital of ${clickedState.name}.`;
+
+        d3.select(this)
+          .classed("correct", true)
+          .classed("completed", true);
+
+        remainingStates = remainingStates.filter(state => state.id !== currentTarget.id);
+      } else {
+        wrongCount++;
+        feedbackEl.textContent = `Not quite. You clicked ${clickedState.name}. ${currentTarget.capital} is the capital of ${currentTarget.name}.`;
+
+        d3.select(this).classed("wrong", true);
+
+        svg.selectAll(".state")
+          .filter(s => String(s.id).padStart(2, "0") === currentTarget.id)
+          .classed("missed", true);
+      }
+
+      questionAnswered = true;
+      nextBtn.disabled = false;
+      updateCompletedStyles();
+      updateScoreboard();
+    }
+
+    function resetQuiz() {
+      remainingStates = shuffle([...allStates]);
+      correctCount = 0;
+      wrongCount = 0;
+      currentTarget = null;
+      questionAnswered = false;
+      nextBtn.disabled = false;
+
+      svg.selectAll(".state")
+        .classed("correct", false)
+        .classed("wrong", false)
+        .classed("missed", false)
+        .classed("completed", false);
+
+      updateScoreboard();
+      startNextQuestion();
+    }
+
+    nextBtn.addEventListener("click", () => {
+      if (questionAnswered || !currentTarget) {
+        startNextQuestion();
+      }
+    });
+
+    resetBtn.addEventListener("click", resetQuiz);
+
+    d3.json("https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json").then(us => {
+      const rawStates = topojson.feature(us, us.objects.states).features;
+
+      const states = rawStates.filter(d => {
+        const id = String(d.id).padStart(2, "0");
+        return Object.prototype.hasOwnProperty.call(stateData, id);
+      });
+
+      allStates = states.map(d => {
+        const id = String(d.id).padStart(2, "0");
+        return {
+          id,
+          name: stateData[id].name,
+          capital: stateData[id].capital
+        };
+      });
+
+      if (allStates.length !== 50) {
+        promptEl.textContent = "Map setup error";
+        feedbackEl.textContent = `Expected 50 states but found ${allStates.length}.`;
+        console.error("State count error:", allStates);
+        return;
+      }
+
+      const nation = topojson.feature(us, us.objects.nation);
+
+      const projection = d3.geoAlbersUsa()
+        .fitSize([width, height], {
+          type: "FeatureCollection",
+          features: states
+        });
+
+      const path = d3.geoPath(projection);
+
+      svg.append("path")
+        .datum(nation)
+        .attr("d", path)
+        .attr("fill", "#e5e7eb");
+
+      svg.append("g")
+        .selectAll("path")
+        .data(states)
+        .join("path")
+        .attr("class", "state")
+        .attr("d", path)
+        .on("click", handleStateClick);
+
+      svg.append("path")
+        .datum(topojson.mesh(us, us.objects.states, (a, b) => a !== b))
+        .attr("fill", "none")
+        .attr("stroke", "#ffffff")
+        .attr("stroke-linejoin", "round")
+        .attr("d", path);
+
+      mapReady = true;
+      resetQuiz();
+    }).catch(error => {
+      console.error(error);
+      promptEl.textContent = "Could not load the map.";
+      feedbackEl.textContent = "Please check your internet connection and try again.";
+    });
+  </script>
+</body>
+</html>
